@@ -2833,7 +2833,7 @@ if Window then
         end)
     end
 -- >>> FIN PARTE 10 (sigue la Parte 11) <<<
-     -- >>> PARTE 11/11 <<<
+    -- >>> PARTE 11/11 <<<
     ------------------------------------------------------------------
     -- UTILIDADES
     ------------------------------------------------------------------
@@ -3016,45 +3016,38 @@ if Window then
         sound.Volume = 0.5
         sound.Looped = true
         sound.Parent = game:GetService("SoundService")
-        local id = ""
+        -- IDs ya puestos (no probados). Si hay un "Nombre.mp3" en workspace, se usa ese.
+        local SONGS = {
+            ["Super Funk"] = "118066387183947",
+            ["La Purga"] = "7980444073",
+            ["Me quedo"] = "5427088670",
+            ["Peli de terror"] = "",
+        }
+        local selected = "Super Funk"
 
         local function play()
-            if id == "" then return Notify("Música", "Escribe primero el ID del audio.") end
+            local name = selected
+            local file, url = name .. ".mp3", nil
+            local asset = getcustomasset or getsynasset
+            if asset and isfile and isfile(file) then
+                local ok, res = pcall(asset, file)
+                if ok then url = res end
+            end
+            if not url and SONGS[name] ~= "" then url = "rbxassetid://" .. SONGS[name] end
+            if not url then return Notify("Música", "Para este tema falta el archivo " .. file) end
             sound:Stop()
-            sound.SoundId = "rbxassetid://" .. id
+            sound.SoundId = url
+            sound.TimePosition = 0
             sound:Play()
             task.delay(5, function()
-                if State.Alive and sound.Parent and not sound.IsLoaded then
-                    Notify("Música", "Ese audio no cargó (puede ser privado o el ID está mal).")
+                if State.Alive and sound.Parent and sound.SoundId == url and not sound.IsLoaded then
+                    Notify("Música", "«" .. name .. "» no cargó. Guarda " .. file .. " en workspace.")
                 end
             end)
         end
 
-        -- Pon entre las comillas el número del audio de Roblox de cada tema
-        local SONGS = {
-            ["Super Funk"] = "",
-            ["La Purga"] = "",
-            ["Me quedo"] = "",
-            ["Peli de terror"] = "",
-        }
-        -- Si el tema no tiene ID, se usa el archivo "Nombre.mp3" de la carpeta workspace del executor
         Drop(tabMusic, "Elegir tema (solo tú la escuchas)", { "Super Funk", "La Purga", "Me quedo", "Peli de terror" }, "Super Funk", function(o)
-            id = SONGS[o] or ""
-            if id ~= "" then return play() end
-            local file = o .. ".mp3"
-            local asset = getcustomasset or getsynasset
-            if not (asset and isfile and isfile(file)) then
-                return Notify("Música", "Falta el archivo " .. file .. " o un ID.")
-            end
-            local ok, url = pcall(asset, file)
-            if not ok then return Notify("Música", "No se pudo abrir " .. file) end
-            sound:Stop()
-            sound.SoundId = url
-            sound:Play()
-        end)
-        id = SONGS["Super Funk"]
-        Inp(tabMusic, "ID del audio", "ej: número del audio de Roblox", function(txt)
-            id = tostring(txt):match("%d+") or ""
+            selected = o
         end)
         Btn(tabMusic, "Reproducir", play)
         Btn(tabMusic, "Pausar / Continuar", function()
