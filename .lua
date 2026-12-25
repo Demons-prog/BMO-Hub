@@ -2833,7 +2833,7 @@ if Window then
         end)
     end
 -- >>> FIN PARTE 10 (sigue la Parte 11) <<<
-    -- >>> PARTE 11/11 <<<
+     -- >>> PARTE 11/11 <<<
     ------------------------------------------------------------------
     -- UTILIDADES
     ------------------------------------------------------------------
@@ -3002,6 +3002,74 @@ if Window then
         RES.paragraph = Para(tabRes, "Recursos y monedas", "Cargando...")
         RES.qparagraph = Para(tabRes, "Misiones", "Cargando...")
         Btn(tabRes, "Actualizar ahora", function() RES.lastUi = 0; RES.Tick() end)
+    end
+
+    ------------------------------------------------------------------
+    -- MUSICA (solo la escuchas tú)
+    ------------------------------------------------------------------
+    local tabMusic = NewTab("Música", "music")
+    if tabMusic then
+        local old = game:GetService("SoundService"):FindFirstChild("BMOMusic")
+        if old then old:Destroy() end
+        local sound = Instance.new("Sound")
+        sound.Name = "BMOMusic"
+        sound.Volume = 0.5
+        sound.Looped = true
+        sound.Parent = game:GetService("SoundService")
+        local id = ""
+
+        local function play()
+            if id == "" then return Notify("Música", "Escribe primero el ID del audio.") end
+            sound:Stop()
+            sound.SoundId = "rbxassetid://" .. id
+            sound:Play()
+            task.delay(5, function()
+                if State.Alive and sound.Parent and not sound.IsLoaded then
+                    Notify("Música", "Ese audio no cargó (puede ser privado o el ID está mal).")
+                end
+            end)
+        end
+
+        -- Pon entre las comillas el número del audio de Roblox de cada tema
+        local SONGS = {
+            ["Super Funk"] = "",
+            ["La Purga"] = "",
+            ["Me quedo"] = "",
+            ["Peli de terror"] = "",
+        }
+        -- Si el tema no tiene ID, se usa el archivo "Nombre.mp3" de la carpeta workspace del executor
+        Drop(tabMusic, "Elegir tema (solo tú la escuchas)", { "Super Funk", "La Purga", "Me quedo", "Peli de terror" }, "Super Funk", function(o)
+            id = SONGS[o] or ""
+            if id ~= "" then return play() end
+            local file = o .. ".mp3"
+            local asset = getcustomasset or getsynasset
+            if not (asset and isfile and isfile(file)) then
+                return Notify("Música", "Falta el archivo " .. file .. " o un ID.")
+            end
+            local ok, url = pcall(asset, file)
+            if not ok then return Notify("Música", "No se pudo abrir " .. file) end
+            sound:Stop()
+            sound.SoundId = url
+            sound:Play()
+        end)
+        id = SONGS["Super Funk"]
+        Inp(tabMusic, "ID del audio", "ej: número del audio de Roblox", function(txt)
+            id = tostring(txt):match("%d+") or ""
+        end)
+        Btn(tabMusic, "Reproducir", play)
+        Btn(tabMusic, "Pausar / Continuar", function()
+            if sound.IsPlaying then sound:Pause() else sound:Resume() end
+        end)
+        Btn(tabMusic, "Detener", function() sound:Stop() end)
+        Sld(tabMusic, "Volumen (%)", 0, 100, 50, function(v) sound.Volume = v / 100 end)
+        Sld(tabMusic, "Velocidad (%)", 50, 200, 100, function(v) sound.PlaybackSpeed = v / 100 end)
+        Sw(tabMusic, "Repetir canción", true, function(e) sound.Looped = e end)
+
+        -- se detiene junto con el script
+        task.spawn(function()
+            while State.Alive do task.wait(0.5) end
+            sound:Destroy()
+        end)
     end
 
     ------------------------------------------------------------------
