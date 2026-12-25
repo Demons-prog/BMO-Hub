@@ -2510,6 +2510,57 @@ if Window and Window._mobileButton then
     mb.SetEnabled = function(self) self.Enabled = false; self.Frame.Visible = false end
 end
 
+-- === BOTÓN PARA ABRIR / CERRAR (arrastrable) ===
+if Window then
+    local old = player.PlayerGui:FindFirstChild("BMOToggle")
+    if old then old:Destroy() end
+    local gui = Instance.new("ScreenGui")
+    gui.Name = "BMOToggle"
+    gui.ResetOnSpawn = false
+    gui.DisplayOrder = 998
+    gui.Parent = player:WaitForChild("PlayerGui")
+
+    local b = Instance.new("TextButton")
+    b.Size = UDim2.fromOffset(52, 32)
+    b.Position = UDim2.new(0, 10, 0.4, 0)
+    b.BackgroundColor3 = Color3.fromRGB(70, 90, 220)
+    b.TextColor3 = Color3.fromRGB(255, 255, 255)
+    b.Font = Enum.Font.GothamBold
+    b.TextSize = 13
+    b.Text = "BMO"
+    b.Parent = gui
+    Instance.new("UICorner").Parent = b
+
+    local dragging, start, origin, moved = false, nil, nil, false
+    local function isPress(i)
+        return i.UserInputType == Enum.UserInputType.MouseButton1 or i.UserInputType == Enum.UserInputType.Touch
+    end
+    b.InputBegan:Connect(function(i)
+        if isPress(i) then dragging, moved, start, origin = true, false, i.Position, b.Position end
+    end)
+    Track(UIS.InputChanged:Connect(function(i)
+        if dragging and (i.UserInputType == Enum.UserInputType.MouseMovement or i.UserInputType == Enum.UserInputType.Touch) then
+            local d = i.Position - start
+            if d.Magnitude > 8 then moved = true end
+            if moved then
+                b.Position = UDim2.new(origin.X.Scale, origin.X.Offset + d.X, origin.Y.Scale, origin.Y.Offset + d.Y)
+            end
+        end
+    end))
+    Track(UIS.InputEnded:Connect(function(i)
+        if isPress(i) then dragging = false end
+    end))
+    b.Activated:Connect(function()
+        if not moved then pcall(function() Window:Toggle() end) end
+    end)
+
+    -- se quita junto con el script
+    task.spawn(function()
+        while State.Alive do task.wait(0.5) end
+        gui:Destroy()
+    end)
+end
+
 local function SafeCall(fn, ...)
     local ok, res = pcall(fn, ...)
     if not ok then warn("[Hub UI] " .. tostring(res)) end
